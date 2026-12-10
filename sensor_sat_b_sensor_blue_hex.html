@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#071522">
+<title>SENSOR SAT × B SENSOR | Blue Hex</title>
+<style>
+:root{
+ --bg:#071522;--panel:#0d2030;--panel2:#10283a;--line:rgba(147,190,211,.18);
+ --text:#edf7fb;--muted:#9bb2c1;--cyan:#58d9e8;--blue:#438bff;--green:#83e0b1;
+ --amber:#f4c779;--red:#ff6b6b;--radius:20px;--max:1160px
+}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.6;overflow-x:hidden}
+a{color:inherit;text-decoration:none}.wrap{width:min(var(--max),calc(100% - 40px));margin:auto}
+header{position:sticky;top:0;z-index:30;background:rgba(7,21,34,.84);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.nav{height:72px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.logo{display:flex;align-items:center;gap:11px;font-weight:800;letter-spacing:.04em}
+.mark{width:34px;height:34px;border:1px solid var(--cyan);border-radius:10px;display:grid;place-items:center;color:var(--cyan);font-weight:900;box-shadow:0 0 22px #58d9e833}
+.logo small{display:block;color:var(--muted);font-size:9px;letter-spacing:.2em;font-weight:600}
+nav{display:flex;gap:25px;color:#c2d3dc;font-size:13px}
+nav a:hover{color:var(--cyan)}.nav-cta{border:1px solid #58d9e866;padding:9px 14px;border-radius:30px;color:var(--cyan);font-size:12px;font-weight:600;background:rgba(88,217,232,.08);cursor:pointer;transition:.2s}
+.nav-cta:hover{background:var(--cyan);color:#04141f}
+
+/* HERO CON ANIMACIONES ORBITALES Y CANVAS INTERACTIVO */
+.hero{position:relative;overflow:hidden;padding:105px 0 85px;background:radial-gradient(ellipse at 78% 20%,rgba(16,86,122,.48),transparent 52%),radial-gradient(ellipse at 20% 80%,rgba(19,65,104,.28),transparent 48%),linear-gradient(145deg,#06121e,#0b2133 58%,#071522)}
+.hero:after{content:"";position:absolute;inset:0;opacity:.16;pointer-events:none;background-image:linear-gradient(rgba(117,203,225,.14) 1px,transparent 1px),linear-gradient(90deg,rgba(117,203,225,.14) 1px,transparent 1px);background-size:48px 48px;mask-image:linear-gradient(to bottom,black 40%,transparent);z-index:1}
+
+/* Canvas de estrellas, constelaciones y flujo de datos */
+#heroCanvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+
+/* Contenedor de escena orbital y satélite SVG detrás del texto */
+.hero-visual-stage{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+.hero-readability-vignette{position:absolute;inset:0;background:radial-gradient(circle at 26% 48%,rgba(7,21,34,.82) 0%,rgba(7,21,34,.55) 44%,rgba(7,21,34,.12) 78%,transparent 100%);pointer-events:none;z-index:2}
+.hero-content{position:relative;z-index:5;max-width:740px}
+
+.eyebrow{color:var(--cyan);font-size:11px;letter-spacing:.25em;text-transform:uppercase;font-weight:800;display:inline-flex;align-items:center;gap:8px}
+.eyebrow-pulse{width:6px;height:6px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px var(--cyan);animation:pulseDot 2s infinite}
+h1{font-size:clamp(42px,7vw,82px);line-height:.99;letter-spacing:-.06em;margin:20px 0;text-shadow:0 10px 34px rgba(3,11,19,.88)}
+h1 span{color:var(--cyan);text-shadow:0 0 32px rgba(88,217,232,.25)}.lead{max-width:630px;color:#c5d8e4;font-size:clamp(16px,2vw,19px);text-shadow:0 4px 18px rgba(4,12,20,.9)}
+.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:30px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 19px;border-radius:12px;font-weight:700;font-size:13px;border:1px solid var(--line);transition:.22s;cursor:pointer;background:rgba(13,32,48,.78);backdrop-filter:blur(8px);color:var(--text)}
+.btn.primary{background:var(--cyan);color:#04141f;border-color:var(--cyan);box-shadow:0 8px 26px rgba(88,217,232,.25)}.btn:hover{transform:translateY(-2px)}
+.btn.secondary-accent{border-color:#58d9e866;color:var(--cyan);background:rgba(88,217,232,.1)}
+.hero-stats{display:flex;gap:35px;flex-wrap:wrap;margin-top:55px;padding-top:20px;border-top:1px solid rgba(147,190,211,.14);max-width:580px}
+.stat strong{display:block;font-size:24px;letter-spacing:-.04em;color:#f3fbff}.stat span{font-size:11px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase}
+
+/* Escena Orbital Avanzada (Planeta + Anillos + Satélite 12U + Haz SWIR) */
+.orbital-system{position:absolute;right:-6%;top:50%;transform:translateY(-50%);width:690px;height:690px;transition:transform .25s ease-out}
+.orbit-ring-outer{position:absolute;inset:25px;border:1px dashed rgba(88,217,232,.22);border-radius:50%;animation:spinSlow 90s linear infinite}
+.orbit-ring-mid{position:absolute;inset:95px;border:1px solid rgba(88,217,232,.26);border-radius:50%;animation:spinReverse 65s linear infinite}
+.orbit-ring-inner{position:absolute;inset:165px;border:1px solid rgba(67,139,255,.35);border-radius:50%}
+
+/* Planeta Tierra estilizado con atmósfera y cuadrícula geográfica */
+.earth-sphere{position:absolute;left:50%;top:52%;width:270px;height:270px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 32% 28%,#48c9df 0%,#176294 38%,#0b2c49 74%,#051322 100%);box-shadow:0 0 85px rgba(88,217,232,.32),inset -28px -24px 55px rgba(3,10,18,.9),inset 12px 12px 30px rgba(131,224,177,.28);overflow:hidden}
+.earth-grid{position:absolute;inset:-20%;background-image:radial-gradient(circle at 50% 50%,transparent 35%,rgba(88,217,232,.18) 36%,transparent 37%),repeating-linear-gradient(0deg,rgba(88,217,232,.14) 0px,rgba(88,217,232,.14) 1px,transparent 1px,transparent 26px),repeating-linear-gradient(90deg,rgba(88,217,232,.14) 0px,rgba(88,217,232,.14) 1px,transparent 1px,transparent 26px);border-radius:50%;animation:earthRotate 38s linear infinite;opacity:.65}
+.earth-atmosphere{position:absolute;left:50%;top:52%;width:296px;height:296px;transform:translate(-50%,-50%);border-radius:50%;border:1px solid rgba(88,217,232,.35);box-shadow:0 0 40px rgba(88,217,232,.22)}
+.earth-scan-spot{position:absolute;left:50%;top:52%;width:72px;height:36px;transform:translate(-50%,-36px);border-radius:50%;background:radial-gradient(ellipse,rgba(131,224,177,.55),rgba(88,217,232,.12) 60%,transparent 75%);border:1px solid rgba(131,224,177,.65);animation:scanTargetPulse 3.2s ease-in-out infinite}
+
+/* Trayectoria elíptica 3D inclinada */
+.elliptical-track{position:absolute;left:50%;top:50%;width:610px;height:230px;transform:translate(-50%,-50%) rotate(-24deg);border:1.5px solid rgba(88,217,232,.42);border-radius:50%;box-shadow:0 0 24px rgba(88,217,232,.12)}
+.elliptical-track-2{position:absolute;left:50%;top:50%;width:540px;height:185px;transform:translate(-50%,-50%) rotate(16deg);border:1px dashed rgba(131,224,177,.28);border-radius:50%}
+
+/* Satélite 12U principal animado flotando y escaneando */
+.hero-sat-wrapper{position:absolute;right:145px;top:92px;width:240px;height:240px;animation:satFloat 6s ease-in-out infinite;filter:drop-shadow(0 16px 28px rgba(4,14,24,.85))}
+.swir-cone{animation:swirPulse 3.2s ease-in-out infinite;transform-origin:112px 98px}
+.sat-beacon{animation:beaconBlink 1.8s infinite}
+.telemetry-wave{animation:waveExpand 2.8s ease-out infinite;transform-origin:125px 76px}
+.telemetry-wave.w2{animation-delay:1.4s}
+
+/* Microsatélite secundario en órbita lejana */
+.orbiting-node{position:absolute;left:50%;top:50%;width:520px;height:520px;margin:-260px 0 0 -260px;animation:spinSlow 28s linear infinite}
+.orbiting-node-badge{position:absolute;top:-7px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:rgba(7,21,34,.85);border:1px solid rgba(88,217,232,.5);padding:3px 9px;border-radius:20px;font-size:9px;letter-spacing:.12em;color:var(--cyan);white-space:nowrap;box-shadow:0 0 15px rgba(88,217,232,.3)}
+.orbiting-node-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
+
+/* Etiquetas flotantes de telemetría sutiles en el fondo */
+.hud-tag{position:absolute;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;letter-spacing:.12em;color:rgba(88,217,232,.68);background:rgba(7,21,34,.62);border:1px solid rgba(88,217,232,.22);padding:5px 10px;border-radius:8px;backdrop-filter:blur(4px);animation:hudFloat 5s ease-in-out infinite}
+.hud-tag.t1{right:390px;top:118px;animation-delay:.3s}
+.hud-tag.t2{right:68px;bottom:145px;animation-delay:1.5s;color:rgba(131,224,177,.78);border-color:rgba(131,224,177,.28)}
+
+/* SECCIONES Y TARJETAS CON ILUSTRACIONES DE SATÉLITE Y B SENSOR */
+section{padding:85px 0;position:relative}.section-head{max-width:720px;margin-bottom:35px}
+h2{font-size:clamp(30px,4vw,46px);letter-spacing:-.045em;line-height:1.1;margin:10px 0 14px}
+.section-head p{color:var(--muted);margin:0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.product{position:relative;overflow:hidden;background:linear-gradient(145deg,#10283a,#0a1a29);border:1px solid var(--line);border-radius:var(--radius);padding:30px;min-height:360px;transition:transform .25s ease,border-color .25s ease}
+.product:hover{transform:translateY(-4px);border-color:rgba(88,217,232,.42)}
+.product.sat{background:radial-gradient(circle at 85% 20%,#174c6a88,transparent 48%),linear-gradient(145deg,#10283a,#0a1a29)}
+.product.hand{background:radial-gradient(circle at 85% 20%,#174e4a88,transparent 48%),linear-gradient(145deg,#10283a,#0a1a29)}
+.product-visual{position:absolute;right:14px;top:14px;width:165px;height:165px;opacity:.92;pointer-events:none;transition:transform .4s ease}
+.product:hover .product-visual{transform:scale(1.06) rotate(-2deg)}
+.product-icon{width:54px;height:54px;border:1px solid #58d9e866;border-radius:15px;display:grid;place-items:center;color:var(--cyan);font-size:25px;margin-bottom:24px;background:rgba(7,21,34,.55);position:relative;z-index:2}
+.product h3{font-size:27px;margin:0 0 9px;letter-spacing:-.04em;position:relative;z-index:2}.product p{color:var(--muted);max-width:440px;position:relative;z-index:2}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0;position:relative;z-index:2}.tag{font-size:10px;color:#c3d8e2;border:1px solid var(--line);padding:6px 9px;border-radius:30px;background:rgba(7,21,34,.45)}
+.text-link{display:inline-block;margin-top:10px;color:var(--cyan);font-weight:700;font-size:13px;position:relative;z-index:2}
+.specs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:22px}
+.spec{padding:16px;background:#0c1d2b;border:1px solid var(--line);border-radius:14px}
+.spec b{display:block;color:var(--cyan);font-size:19px}.spec span{color:var(--muted);font-size:11px}
+.alt{background:#091a28;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:45px;align-items:center}
+.feature-list{display:grid;gap:13px;margin-top:24px}
+.feature{display:flex;gap:14px;padding:15px 0;border-bottom:1px solid var(--line)}
+.check{flex:0 0 28px;height:28px;border-radius:9px;background:#58d9e81c;color:var(--cyan);display:grid;place-items:center}
+.feature b{display:block;font-size:14px}.feature small{color:var(--muted);font-size:12px}
+.data-card{padding:26px;background:linear-gradient(150deg,#102b40,#0b1c2a);border:1px solid var(--line);border-radius:20px;position:relative;overflow:hidden}
+.data-top{display:flex;justify-content:space-between;gap:10px;align-items:center;padding-bottom:18px;border-bottom:1px solid var(--line)}
+
+/* Esquema técnico animado dentro de las tarjetas de detalle */
+.blueprint-stage{margin-top:18px;padding:14px;border-radius:15px;background:radial-gradient(circle at 50% 50%,rgba(88,217,232,.1),rgba(7,21,34,.85));border:1px solid rgba(88,217,232,.2);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.blueprint-stage svg{width:100%;max-width:340px;height:auto;display:block}
+.scanline-sweep{position:absolute;inset:0;background:linear-gradient(to bottom,transparent,rgba(88,217,232,.12),transparent);height:40%;animation:scanSweep 4s linear infinite;pointer-events:none}
+
+.live{font-size:10px;color:var(--green);letter-spacing:.12em}.live:before{content:"";display:inline-block;width:7px;height:7px;background:var(--green);border-radius:50%;margin-right:7px;box-shadow:0 0 10px var(--green);animation:pulseDot 1.8s infinite}
+.chart{height:170px;display:flex;align-items:end;gap:8px;padding:20px 0 8px}
+.bar{flex:1;border-radius:5px 5px 0 0;background:linear-gradient(0deg,#176a9b,#58d9e8);opacity:.85;transition:height .6s ease}
+.chart-labels{display:flex;justify-content:space-between;color:var(--muted);font-size:10px}
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:32px}
+.flow-step{background:#0d2030;border:1px solid var(--line);padding:20px;border-radius:15px;transition:.2s}
+.flow-step:hover{border-color:rgba(88,217,232,.4)}
+.flow-step em{font-style:normal;color:var(--cyan);font-size:11px;letter-spacing:.15em}.flow-step b{display:block;margin:8px 0 4px}.flow-step p{font-size:12px;color:var(--muted);margin:0}
+.status{display:inline-flex;align-items:center;gap:8px;padding:7px 11px;border-radius:30px;background:#f4c77914;color:var(--amber);font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+.status:before{content:"";width:6px;height:6px;background:var(--amber);border-radius:50%}
+.cta{padding:55px;border-radius:24px;border:1px solid #58d9e844;background:radial-gradient(circle at 90% 10%,#14527388,transparent 45%),#0d2030;display:flex;justify-content:space-between;align-items:center;gap:30px;flex-wrap:wrap;position:relative;overflow:hidden}
+.cta h2{font-size:36px;margin:8px 0}.cta p{color:var(--muted);margin:0;max-width:570px}
+.cta-buttons{display:flex;gap:12px;flex-wrap:wrap;position:relative;z-index:2}
+footer{padding:30px 0;border-top:1px solid var(--line);color:var(--muted);font-size:11px}
+.footer-inner{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+
+/* Modal / Formulario Sumate al Equipo */
+.modal-backdrop{position:fixed;inset:0;z-index:100;background:rgba(4,12,20,.82);backdrop-filter:blur(10px);display:none;align-items:center;justify-content:center;padding:20px;overflow-y:auto}
+.modal-backdrop.open{display:flex}
+.modal-box{width:min(620px,100%);background:linear-gradient(155deg,#10283a,#091826);border:1px solid #58d9e84d;border-radius:22px;padding:30px;position:relative;box-shadow:0 24px 70px rgba(0,0,0,.65);margin:auto}
+.modal-close{position:absolute;top:18px;right:18px;width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:#0c1e2e;color:var(--muted);font-size:18px;cursor:pointer;display:grid;place-items:center;transition:.2s}
+.modal-close:hover{color:var(--cyan);border-color:var(--cyan)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:20px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field.full{grid-column:1 / -1}
+.field label{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#c2d7e2}
+.field input,.field select,.field textarea{width:100%;padding:11px 13px;border-radius:11px;border:1px solid var(--line);background:#071522;color:var(--text);font-family:inherit;font-size:13px;outline:none;transition:.2s}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #58d9e81f}
+.field textarea{resize:vertical;min-height:84px}
+.form-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px;flex-wrap:wrap}
+.form-msg{font-size:12px;margin-top:12px;padding:10px 14px;border-radius:10px;display:none}
+.form-msg.ok{display:block;background:#83e0b11c;border:1px solid #83e0b155;color:var(--green)}
+.form-msg.err{display:block;background:#ff6b6b1c;border:1px solid #ff6b6b55;color:var(--red)}
+.form-msg.info{display:block;background:#58d9e818;border:1px solid #58d9e844;color:var(--cyan)}
+
+/* KEYFRAMES DE ANIMACIONES */
+@keyframes spinSlow{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes spinReverse{from{transform:rotate(360deg)}to{transform:rotate(0deg)}}
+@keyframes earthRotate{from{transform:rotate(0deg) scale(1.1)}to{transform:rotate(360deg) scale(1.1)}}
+@keyframes satFloat{
+ 0%,100%{transform:translateY(0px) rotate(-4deg)}
+ 50%{transform:translateY(-14px) rotate(1deg)}
+}
+@keyframes swirPulse{
+ 0%,100%{opacity:.45;transform:scaleY(.97)}
+ 50%{opacity:.92;transform:scaleY(1.03)}
+}
+@keyframes scanTargetPulse{
+ 0%,100%{transform:translate(-50%,-36px) scale(.92);opacity:.45}
+ 50%{transform:translate(-50%,-36px) scale(1.14);opacity:.95}
+}
+@keyframes beaconBlink{
+ 0%,100%{opacity:1;r:3.5}
+ 50%{opacity:.25;r:2}
+}
+@keyframes pulseDot{
+ 0%,100%{opacity:1;transform:scale(1)}
+ 50%{opacity:.45;transform:scale(.85)}
+}
+@keyframes waveExpand{
+ 0%{transform:scale(.6);opacity:.85}
+ 100%{transform:scale(2.2);opacity:0}
+}
+@keyframes hudFloat{
+ 0%,100%{transform:translateY(0)}
+ 50%{transform:translateY(-6px)}
+}
+@keyframes scanSweep{
+ 0%{top:-40%}
+ 100%{top:110%}
+}
+
+@media(max-width:980px){
+ .orbital-system{right:-22%;opacity:.58;transform:translateY(-50%) scale(.86)}
+ .hud-tag{display:none}
+}
+@media(max-width:850px){
+ .orbital-system{right:-34%;opacity:.42;transform:translateY(-50%) scale(.75)}
+ .grid,.split{grid-template-columns:1fr}.flow{grid-template-columns:repeat(2,1fr)}nav{display:none}.cta{align-items:flex-start;flex-direction:column}
+}
+@media(max-width:560px){.form-grid{grid-template-columns:1fr}}
+@media(max-width:520px){
+ .wrap{width:min(100% - 28px,var(--max))}.hero{padding:78px 0 55px}.hero-stats{gap:22px}.specs{grid-template-columns:1fr}.flow{grid-template-columns:1fr 1fr}.product{padding:23px}.cta{padding:28px}section{padding:62px 0}
+ .orbital-system{right:-48%;opacity:.34;transform:translateY(-46%) scale(.64)}
+ .product-visual{width:120px;height:120px;opacity:.55}
+}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap nav">
+  <a class="logo" href="#inicio"><span class="mark">BH</span><span>BLUE HEX<small>OBSERVACIÓN AMBIENTAL</small></span></a>
+  <nav><a href="#sistemas">Sistemas</a><a href="#sat">SENSOR SAT</a><a href="#bsensor">B SENSOR</a><a href="#datos">Datos</a></nav>
+  <button type="button" class="nav-cta" data-open-team>Sumate al equipo ↗</button>
+ </div>
+</header>
+<main>
+<section class="hero" id="inicio">
+ <!-- Canvas animado de fondo: estrellas, constelaciones y enlaces de telemetría -->
+ <canvas id="heroCanvas" aria-hidden="true"></canvas>
+
+ <!-- Escena orbital interactiva detrás del texto principal -->
+ <div class="hero-visual-stage" aria-hidden="true">
+  <div class="orbital-system" id="orbitalParallax">
+   <div class="orbit-ring-outer"></div>
+   <div class="orbit-ring-mid"></div>
+   <div class="orbit-ring-inner"></div>
+   <div class="elliptical-track"></div>
+   <div class="elliptical-track-2"></div>
+
+   <!-- Globo terrestre con atmósfera y zona de barrido SWIR -->
+   <div class="earth-atmosphere"></div>
+   <div class="earth-sphere">
+    <div class="earth-grid"></div>
+   </div>
+   <div class="earth-scan-spot"></div>
+
+   <!-- Nodo orbital en movimiento continuo -->
+   <div class="orbiting-node">
+    <div class="orbiting-node-badge"><span class="orbiting-node-dot"></span>LEO · SSO 550 KM</div>
+   </div>
+
+   <!-- Ilustración vectorial detallada del microsatélite 12U con paneles solares y haz óptico SWIR -->
+   <div class="hero-sat-wrapper">
+    <svg viewBox="0 0 260 260" fill="none" xmlns="http://www.w3.org/2000/svg">
+     <defs>
+      <linearGradient id="swirBeamGrad" x1="112" y1="98" x2="132" y2="245" gradientUnits="userSpaceOnUse">
+       <stop offset="0%" stop-color="#58d9e8" stop-opacity="0.72"/>
+       <stop offset="55%" stop-color="#83e0b1" stop-opacity="0.28"/>
+       <stop offset="100%" stop-color="#58d9e8" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="solarPanelGrad" x1="0" y1="0" x2="1" y2="1">
+       <stop offset="0%" stop-color="#1d5f8a"/>
+       <stop offset="50%" stop-color="#0e3452"/>
+       <stop offset="100%" stop-color="#19527a"/>
+      </linearGradient>
+      <linearGradient id="chassisGrad" x1="85" y1="55" x2="145" y2="115" gradientUnits="userSpaceOnUse">
+       <stop offset="0%" stop-color="#29526d"/>
+       <stop offset="100%" stop-color="#0d2334"/>
+      </linearGradient>
+     </defs>
+
+     <!-- Haz de escaneo óptico SWIR proyectado hacia la Tierra -->
+     <polygon class="swir-cone" points="112,98 76,238 186,238" fill="url(#swirBeamGrad)"/>
+     <line class="swir-cone" x1="112" y1="98" x2="131" y2="238" stroke="#83e0b1" stroke-width="1" stroke-dasharray="4 4" opacity="0.7"/>
+
+     <!-- Ondas de telemetría de radiofrecuencia -->
+     <circle class="telemetry-wave" cx="128" cy="64" r="14" stroke="#58d9e8" stroke-width="1.2" opacity="0.7"/>
+     <circle class="telemetry-wave w2" cx="128" cy="64" r="14" stroke="#83e0b1" stroke-width="1" opacity="0.6"/>
+
+     <!-- Panel Solar Izquierdo (Celdas fotovoltaicas) -->
+     <g transform="rotate(-18 112 84)">
+      <rect x="14" y="68" width="76" height="32" rx="4" fill="url(#solarPanelGrad)" stroke="#58d9e8" stroke-width="1.4"/>
+      <line x1="33" y1="68" x2="33" y2="100" stroke="#58d9e8" stroke-opacity="0.45" stroke-width="1"/>
+      <line x1="52" y1="68" x2="52" y2="100" stroke="#58d9e8" stroke-opacity="0.45" stroke-width="1"/>
+      <line x1="71" y1="68" x2="71" y2="100" stroke="#58d9e8" stroke-opacity="0.45" stroke-width="1"/>
+      <line x1="14" y1="84" x2="90" y2="84" stroke="#58d9e8" stroke-opacity="0.45" stroke-width="1"/>
+      <!-- Brazo articulado -->
+      <rect x="90" y="81" width="10" height="6" fill="#9bb2c1"/>
+
+      <!-- Panel Solar Derecho -->
+      <rect x="144" y="68" width="76" height="32" rx="4" fill="url(#solarPanelGrad)" stroke="#58d9e8" stroke-width="1.4"/>
+      <line x1="163" y1="68" x2="163" y2="100" stroke="#58d9e8" stroke-opacity="0.45" stroke-width="1"/>
+      <line x1="182" y1="68" x2="182" y2="100" stroke="#58d9e8" stroke-opacity="0.45" stroke-width="1"/>
+      <line x1="201" y1="68" x2="201" y2="100" stroke="#58d9e8" stroke-opacity="0.45" stroke-width="1"/>
+      <line x1="144" y1="84" x2="220" y2="84" stroke="#58d9e8" stroke-opacity="0.45" stroke-width="1"/>
+      <rect x="134" y="81" width="10" height="6" fill="#9bb2c1"/>
+
+      <!-- Cuerpo Central CubeSat 12U -->
+      <rect x="98" y="60" width="38" height="48" rx="6" fill="url(#chassisGrad)" stroke="#8adff0" stroke-width="1.8"/>
+      <!-- Detalles estructurales 12U -->
+      <rect x="103" y="65" width="28" height="14" rx="2" fill="#091926" stroke="#58d9e8" stroke-opacity="0.5" stroke-width="1"/>
+      <!-- Óptica SWIR frontal -->
+      <circle cx="117" cy="93" r="9" fill="#06131f" stroke="#58d9e8" stroke-width="1.8"/>
+      <circle cx="117" cy="93" r="4.5" fill="#58d9e8" fill-opacity="0.45"/>
+      <!-- Antena superior -->
+      <line x1="126" y1="60" x2="132" y2="44" stroke="#c3d8e2" stroke-width="1.5"/>
+      <circle class="sat-beacon" cx="132" cy="43" r="3.5" fill="#83e0b1"/>
+     </g>
+    </svg>
+   </div>
+
+   <!-- Etiquetas técnicas flotantes -->
+   <div class="hud-tag t1">SAT-12U // CH₄ SWIR SCAN</div>
+   <div class="hud-tag t2">B-SENSOR // IN SITU SYNC</div>
+  </div>
+ </div>
+
+ <!-- Viñeta suave para garantizar máximo contraste del texto principal -->
+ <div class="hero-readability-vignette" aria-hidden="true"></div>
+
+ <div class="wrap hero-content">
+  <div class="eyebrow"><span class="eyebrow-pulse"></span>BLUE HEX · SISTEMA INTEGRADO</div>
+  <h1>Observar la Tierra.<br><span>Entender el ambiente.</span></h1>
+  <p class="lead">Una iniciativa tecnológica que conecta observación orbital y medición terrestre para estudiar variables ambientales, detectar cambios y transformar mediciones en información útil.</p>
+  <div class="actions">
+   <a class="btn primary" href="#sistemas">Explorar los sistemas</a>
+   <button type="button" class="btn secondary-accent" data-open-team>Sumate al equipo ↗</button>
+   <a class="btn" href="#datos">Cómo funcionan los datos</a>
+  </div>
+  <div class="hero-stats">
+   <div class="stat"><strong>12U</strong><span>Arquitectura satelital objetivo</span></div>
+   <div class="stat"><strong>In situ</strong><span>Medición terrestre portátil</span></div>
+   <div class="stat"><strong>SWIR</strong><span>Prioridad científica: metano</span></div>
+  </div>
+ </div>
+</section>
+
+<section id="sistemas">
+ <div class="wrap">
+  <div class="section-head"><div class="eyebrow">DOS PLATAFORMAS · UNA MISIÓN</div><h2>Del espacio al terreno.</h2><p>SENSOR SAT y B SENSOR son dos líneas complementarias: una busca observar grandes extensiones desde órbita y la otra medir directamente en el lugar.</p></div>
+  <div class="grid">
+   <article class="product sat" id="sat">
+    <!-- Ilustración vectorial de satélite en tarjeta SENSOR SAT -->
+    <div class="product-visual" aria-hidden="true">
+     <svg viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="115" cy="65" r="52" stroke="#58d9e8" stroke-opacity="0.2" stroke-dasharray="4 4"/>
+      <g transform="rotate(-24 105 70)">
+       <rect x="42" y="60" width="44" height="20" rx="3" fill="#123e5e" stroke="#58d9e8" stroke-width="1.3"/>
+       <line x1="56" y1="60" x2="56" y2="80" stroke="#58d9e8" stroke-opacity="0.5"/>
+       <line x1="71" y1="60" x2="71" y2="80" stroke="#58d9e8" stroke-opacity="0.5"/>
+       <rect x="124" y="60" width="44" height="20" rx="3" fill="#123e5e" stroke="#58d9e8" stroke-width="1.3"/>
+       <line x1="138" y1="60" x2="138" y2="80" stroke="#58d9e8" stroke-opacity="0.5"/>
+       <line x1="153" y1="60" x2="153" y2="80" stroke="#58d9e8" stroke-opacity="0.5"/>
+       <rect x="91" y="54" width="28" height="32" rx="5" fill="#0d2538" stroke="#8be0f0" stroke-width="1.5"/>
+       <circle cx="105" cy="74" r="6" fill="#061420" stroke="#58d9e8" stroke-width="1.5"/>
+       <polygon points="105,80 86,136 124,136" fill="#58d9e8" fill-opacity="0.16"/>
+      </g>
+     </svg>
+    </div>
+    <div class="product-icon">⌁</div><div class="eyebrow">PLATAFORMA ORBITAL</div>
+    <h3>SENSOR SAT</h3>
+    <p>Concepto de microsatélite para observación ambiental desde órbita baja terrestre. Su diseño prioriza el estudio de gases, especialmente metano, y la generación de productos de datos geoespaciales.</p>
+    <div class="tags"><span class="tag">12U objetivo</span><span class="tag">Órbita heliosíncrona</span><span class="tag">SWIR · metano</span><span class="tag">ADCS de alta precisión</span></div>
+    <a class="text-link" href="#sat-detalle">Ver arquitectura técnica →</a>
+   </article>
+
+   <article class="product hand" id="bsensor">
+    <!-- Ilustración vectorial del dispositivo portátil B SENSOR -->
+    <div class="product-visual" aria-hidden="true">
+     <svg viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Ondas GNSS y de muestreo -->
+      <path d="M98 34 C112 22, 132 22, 146 34" stroke="#83e0b1" stroke-width="1.4" stroke-linecap="round" opacity="0.7"/>
+      <path d="M106 43 C115 35, 129 35, 138 43" stroke="#58d9e8" stroke-width="1.4" stroke-linecap="round" opacity="0.85"/>
+      <!-- Antena -->
+      <rect x="119" y="46" width="6" height="18" rx="3" fill="#58d9e8"/>
+      <!-- Carcasa portátil B SENSOR -->
+      <rect x="86" y="62" width="54" height="88" rx="12" fill="#0c2334" stroke="#83e0b1" stroke-width="1.6"/>
+      <!-- Pantalla OLED del dispositivo -->
+      <rect x="94" y="72" width="38" height="28" rx="5" fill="#06141f" stroke="#58d9e8" stroke-width="1.2"/>
+      <polyline points="98,90 105,84 112,88 120,78 128,82" stroke="#83e0b1" stroke-width="1.6" fill="none"/>
+      <!-- Rejilla de sensores de gases -->
+      <circle cx="103" cy="114" r="3" fill="#58d9e8" opacity="0.8"/>
+      <circle cx="113" cy="114" r="3" fill="#83e0b1" opacity="0.8"/>
+      <circle cx="123" cy="114" r="3" fill="#58d9e8" opacity="0.8"/>
+      <rect x="98" y="126" width="30" height="12" rx="4" fill="#123349" stroke="#58d9e8" stroke-opacity="0.4"/>
+     </svg>
+    </div>
+    <div class="product-icon">⌖</div><div class="eyebrow">PLATAFORMA TERRESTRE</div>
+    <h3>B SENSOR</h3>
+    <p>Dispositivo portátil para realizar mediciones ambientales in situ. Permite registrar variables en distintos puntos y construir una base de datos de campo que complemente la observación satelital.</p>
+    <div class="tags"><span class="tag">Temperatura y humedad</span><span class="tag">Presión</span><span class="tag">CO₂</span><span class="tag">Metano</span><span class="tag">GNSS</span></div>
+    <a class="text-link" href="#bsensor-detalle">Ver configuración del dispositivo →</a>
+   </article>
+  </div>
+ </div>
+</section>
+
+<section class="alt" id="sat-detalle">
+ <div class="wrap split">
+  <div>
+   <div class="eyebrow">01 / SENSOR SAT</div><h2>Una mirada orbital de alta precisión.</h2>
+   <p style="color:var(--muted)">La arquitectura conceptual toma como punto de partida una plataforma 12U. La selección final de instrumentos, masas, potencia, presupuesto térmico y enlace de datos deberá validarse mediante estudios de ingeniería y proveedores.</p>
+   <div class="feature-list">
+    <div class="feature"><span class="check">✦</span><div><b>Instrumentación óptica</b><small>SWIR como prioridad para investigar metano; payload multiespectral complementario en evaluación.</small></div></div>
+    <div class="feature"><span class="check">◎</span><div><b>Apuntamiento y orientación</b><small>ADCS de alta precisión, star tracker y sensores/actuadores de actitud a definir.</small></div></div>
+    <div class="feature"><span class="check">⌁</span><div><b>Plataforma satelital</b><small>Computadora de a bordo, energía, baterías, control térmico, comunicaciones y estructura 12U.</small></div></div>
+    <div class="feature"><span class="check">↧</span><div><b>Segmento terreno</b><small>Recepción, procesamiento, archivo, control de calidad y distribución de productos.</small></div></div>
+   </div>
+  </div>
+  <div class="data-card">
+   <div class="data-top"><div><b>Mission profile</b><div style="font-size:11px;color:var(--muted)">Parámetros de referencia</div></div><span class="status">En desarrollo</span></div>
+
+   <!-- Diagrama orbital y estructural animado 12U -->
+   <div class="blueprint-stage" aria-hidden="true">
+    <div class="scanline-sweep"></div>
+    <svg viewBox="0 0 360 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+     <!-- Órbita y curvatura terrestre -->
+     <path d="M20 135 Q180 95 340 135" stroke="#58d9e8" stroke-opacity="0.45" stroke-width="1.5" fill="none"/>
+     <path d="M40 145 Q180 110 320 145" stroke="#438bff" stroke-opacity="0.25" stroke-width="1" fill="none"/>
+     <!-- Haz óptico SWIR -->
+     <polygon points="180,64 142,122 218,122" fill="#58d9e8" fill-opacity="0.16"/>
+     <line x1="180" y1="64" x2="180" y2="122" stroke="#83e0b1" stroke-dasharray="3 3" stroke-width="1"/>
+     <!-- Satélite 12U vista esquemática -->
+     <rect x="76" y="34" width="76" height="24" rx="3" fill="#0f3652" stroke="#58d9e8" stroke-width="1.3"/>
+     <line x1="95" y1="34" x2="95" y2="58" stroke="#58d9e8" stroke-opacity="0.45"/>
+     <line x1="114" y1="34" x2="114" y2="58" stroke="#58d9e8" stroke-opacity="0.45"/>
+     <line x1="133" y1="34" x2="133" y2="58" stroke="#58d9e8" stroke-opacity="0.45"/>
+     <rect x="208" y="34" width="76" height="24" rx="3" fill="#0f3652" stroke="#58d9e8" stroke-width="1.3"/>
+     <line x1="227" y1="34" x2="227" y2="58" stroke="#58d9e8" stroke-opacity="0.45"/>
+     <line x1="246" y1="34" x2="246" y2="58" stroke="#58d9e8" stroke-opacity="0.45"/>
+     <line x1="265" y1="34" x2="265" y2="58" stroke="#58d9e8" stroke-opacity="0.45"/>
+     <!-- Módulo central 12U -->
+     <rect x="160" y="24" width="40" height="44" rx="5" fill="#13334c" stroke="#8be0f0" stroke-width="1.6"/>
+     <circle cx="180" cy="52" r="7" fill="#071522" stroke="#58d9e8" stroke-width="1.5"/>
+     <text x="180" y="16" fill="#58d9e8" font-size="8" font-family="monospace" text-anchor="middle" letter-spacing="1.5">BUS 12U · PAYLOAD SWIR</text>
+    </svg>
+   </div>
+
+   <div class="specs">
+    <div class="spec"><b>12U</b><span>Clase de plataforma</span></div>
+    <div class="spec"><b>LEO</b><span>Órbita baja</span></div>
+    <div class="spec"><b>SSO</b><span>Heliosíncrona objetivo</span></div>
+    <div class="spec"><b>SWIR</b><span>Prioridad metano</span></div>
+    <div class="spec"><b>ADCS</b><span>Alta precisión</span></div>
+    <div class="spec"><b>EO</b><span>Observación terrestre</span></div>
+   </div>
+   <p style="font-size:11px;color:var(--muted);margin:20px 0 0">Estos datos describen objetivos preliminares del proyecto, no capacidades ya demostradas ni una misión lanzada.</p>
+  </div>
+ </div>
+</section>
+
+<section id="bsensor-detalle">
+ <div class="wrap split">
+  <div>
+   <div class="eyebrow">02 / B SENSOR</div><h2>Medir en el lugar. Registrar cada dato.</h2>
+   <p style="color:var(--muted)">El prototipo terrestre apunta a una construcción modular, inicialmente basada en microcontrolador, sensores intercambiables, pantalla, almacenamiento local y posicionamiento GNSS.</p>
+   <div class="feature-list">
+    <div class="feature"><span class="check">°</span><div><b>Temperatura y humedad</b><small>Caracterización de las condiciones ambientales locales.</small></div></div>
+    <div class="feature"><span class="check">CO₂</span><div><b>Dióxido de carbono</b><small>Sensor específico de CO₂; registrar modelo y principio de medición.</small></div></div>
+    <div class="feature"><span class="check">CH₄</span><div><b>Metano</b><small>Módulo de detección a seleccionar según rango, selectividad, calibración y seguridad.</small></div></div>
+    <div class="feature"><span class="check">⌖</span><div><b>Presión y GNSS</b><small>Presión atmosférica, coordenadas, fecha y hora de cada medición.</small></div></div>
+   </div>
+  </div>
+  <div class="data-card">
+   <div class="data-top"><div><b>B SENSOR · Panel de variables</b><div style="font-size:11px;color:var(--muted)">Vista ilustrativa del registro</div></div><span class="status">Prototipo</span></div>
+
+   <!-- Esquema de flujo de sensores in situ -->
+   <div class="blueprint-stage" aria-hidden="true">
+    <svg viewBox="0 0 360 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+     <!-- Nodos de entrada ambiental -->
+     <rect x="18" y="20" width="84" height="24" rx="6" fill="#091b29" stroke="#58d9e8" stroke-opacity="0.55"/>
+     <text x="60" y="35" fill="#9bb2c1" font-size="8.5" font-family="monospace" text-anchor="middle">CH₄ / CO₂ GAS</text>
+     <rect x="18" y="76" width="84" height="24" rx="6" fill="#091b29" stroke="#83e0b1" stroke-opacity="0.55"/>
+     <text x="60" y="91" fill="#9bb2c1" font-size="8.5" font-family="monospace" text-anchor="middle">GNSS + P/T/HR</text>
+     <!-- Líneas hacia MCU -->
+     <path d="M102 32 L144 52" stroke="#58d9e8" stroke-width="1.3" stroke-dasharray="3 3"/>
+     <path d="M102 88 L144 68" stroke="#83e0b1" stroke-width="1.3" stroke-dasharray="3 3"/>
+     <!-- Unidad Central B SENSOR -->
+     <rect x="144" y="34" width="76" height="52" rx="10" fill="#113148" stroke="#58d9e8" stroke-width="1.6"/>
+     <text x="182" y="57" fill="#edf7fb" font-size="9.5" font-weight="bold" font-family="sans-serif" text-anchor="middle">B SENSOR</text>
+     <text x="182" y="70" fill="#58d9e8" font-size="7.5" font-family="monospace" text-anchor="middle">MCU · LOG</text>
+     <!-- Salida hacia sincronización orbital/nube -->
+     <path d="M220 60 L262 60" stroke="#58d9e8" stroke-width="1.4"/>
+     <rect x="262" y="38" width="80" height="44" rx="8" fill="#091b29" stroke="#83e0b1" stroke-opacity="0.65"/>
+     <text x="302" y="57" fill="#83e0b1" font-size="8.5" font-family="monospace" text-anchor="middle">SYNC DATA</text>
+     <text x="302" y="70" fill="#9bb2c1" font-size="7.5" font-family="monospace" text-anchor="middle">SAT CAL/VAL</text>
+    </svg>
+   </div>
+
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px">
+    <div class="spec"><b>°C</b><span>Temperatura</span></div><div class="spec"><b>%</b><span>Humedad relativa</span></div>
+    <div class="spec"><b>hPa</b><span>Presión atmosférica</span></div><div class="spec"><b>ppm</b><span>CO₂ / gases</span></div>
+    <div class="spec"><b>CH₄</b><span>Metano · según sensor</span></div><div class="spec"><b>GNSS</b><span>Ubicación y tiempo</span></div>
+   </div>
+   <p style="font-size:11px;color:var(--muted);margin:18px 0 0">No son lecturas reales. La pantalla muestra las variables previstas para el equipo.</p>
+  </div>
+ </div>
+</section>
+
+<section class="alt" id="datos">
+ <div class="wrap">
+  <div class="section-head"><div class="eyebrow">03 / SEGMENTO DE DATOS</div><h2>De una medición a información útil.</h2><p>La plataforma digital unifica los registros de campo y los productos satelitales cuando estén disponibles. Cada dato debe conservar su origen, fecha, ubicación, unidad y calidad.</p></div>
+  <div class="flow">
+   <div class="flow-step"><em>01 · CAPTURA</em><b>Observación</b><p>Imágenes orbitales y mediciones del B SENSOR.</p></div>
+   <div class="flow-step"><em>02 · CONTROL</em><b>Validación</b><p>Calibración, metadatos, unidades y control de calidad.</p></div>
+   <div class="flow-step"><em>03 · ANÁLISIS</em><b>Procesamiento</b><p>Series temporales, mapas, tendencias y comparación.</p></div>
+   <div class="flow-step"><em>04 · RESULTADOS</em><b>Productos</b><p>Mapas, informes y exportaciones CSV / XLSX / GeoJSON.</p></div>
+  </div>
+  <div class="data-card" style="margin-top:24px">
+   <div class="data-top"><div><b>Flujo de información ambiental</b><div style="font-size:11px;color:var(--muted)">Gráfico conceptual · sin telemetría real</div></div><span class="live">SISTEMA CONCEPTUAL</span></div>
+   <div class="chart" id="conceptChart" aria-label="Gráfico decorativo conceptual"><div class="bar" style="height:28%"></div><div class="bar" style="height:42%"></div><div class="bar" style="height:36%"></div><div class="bar" style="height:58%"></div><div class="bar" style="height:48%"></div><div class="bar" style="height:75%"></div><div class="bar" style="height:64%"></div><div class="bar" style="height:88%"></div><div class="bar" style="height:70%"></div><div class="bar" style="height:96%"></div><div class="bar" style="height:78%"></div><div class="bar" style="height:90%"></div></div>
+   <div class="chart-labels"><span>Registro inicial</span><span>Serie de ejemplo</span><span>Registro final</span></div>
+  </div>
+ </div>
+</section>
+
+<section id="contacto">
+ <div class="wrap">
+  <div class="cta">
+   <div><div class="eyebrow">BLUE HEX · PROYECTO EN DESARROLLO</div><h2>Construyamos la próxima etapa.</h2><p>Buscamos desarrollar capacidades de instrumentación, electrónica, observación terrestre, procesamiento de datos e investigación aplicada.</p></div>
+   <div class="cta-buttons">
+    <button type="button" class="btn primary" data-open-team>Sumate al equipo ↗</button>
+    <a class="btn" href="mailto:contacto@bluehex.com">Enviar correo</a>
+   </div>
+  </div>
+  <p style="font-size:11px;color:var(--muted);margin:18px 2px 0">Nota: esta web es una presentación conceptual. No representa una misión operativa, mediciones en vivo, alianzas institucionales confirmadas ni especificaciones finales certificadas.</p>
+ </div>
+</section>
+</main>
+<footer><div class="wrap footer-inner"><span>© 2026 BLUE HEX · SENSOR SAT × B SENSOR</span><span>Observación ambiental · Tecnología · Ciencia</span></div></footer>
+
+<!-- MODAL FORMULARIO SUMATE AL EQUIPO -->
+<div class="modal-backdrop" id="teamModal" aria-hidden="true">
+ <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <button type="button" class="modal-close" id="closeModal" aria-label="Cerrar formulario">✕</button>
+  <div class="eyebrow">BLUE HEX · CONVOCATORIA ABIERTA</div>
+  <h3 id="modalTitle" style="font-size:26px;margin:8px 0 6px;letter-spacing:-.04em">Sumate al equipo</h3>
+  <p style="color:var(--muted);font-size:13px;margin:0">Completá tus datos para participar en SENSOR SAT o B SENSOR. Tu registro se enviará directamente a nuestra planilla de Google Sheets.</p>
+
+  <form id="teamForm">
+   <div class="form-grid">
+    <div class="field">
+     <label for="nombre">Nombre y apellido *</label>
+     <input type="text" id="nombre" name="nombre" placeholder="Ej. Ana García" required>
+    </div>
+    <div class="field">
+     <label for="email">Correo electrónico *</label>
+     <input type="email" id="email" name="email" placeholder="nombre@ejemplo.com" required>
+    </div>
+    <div class="field">
+     <label for="telefono">Teléfono / WhatsApp</label>
+     <input type="tel" id="telefono" name="telefono" placeholder="+54 9 291 ...">
+    </div>
+    <div class="field">
+     <label for="ubicacion">Ciudad / País *</label>
+     <input type="text" id="ubicacion" name="ubicacion" placeholder="Ej. Bahía Blanca, Argentina" required>
+    </div>
+    <div class="field">
+     <label for="area">Área de interés *</label>
+     <select id="area" name="area" required>
+      <option value="">Seleccionar área...</option>
+      <option value="Electrónica y Hardware (B SENSOR)">Electrónica y Hardware (B SENSOR)</option>
+      <option value="Ingeniería Aeroespacial / Satelital (SENSOR SAT)">Ingeniería Aeroespacial / Satelital (SENSOR SAT)</option>
+      <option value="Software, Firmware y Datos">Software, Firmware y Datos</option>
+      <option value="Óptica y Teledetección (SWIR / EO)">Óptica y Teledetección (SWIR / EO)</option>
+      <option value="Ciencias Ambientales e Investigación">Ciencias Ambientales e Investigación</option>
+      <option value="Diseño Industrial / CAD 3D">Diseño Industrial / CAD 3D</option>
+      <option value="Gestión, Comunicación o Alianzas">Gestión, Comunicación o Alianzas</option>
+     </select>
+    </div>
+    <div class="field">
+     <label for="perfil">LinkedIn / GitHub / Portfolio</label>
+     <input type="url" id="perfil" name="perfil" placeholder="https://...">
+    </div>
+    <div class="field full">
+     <label for="mensaje">Experiencia y cómo te gustaría aportar *</label>
+     <textarea id="mensaje" name="mensaje" placeholder="Contanos brevemente tu formación, herramientas que manejás o qué parte del proyecto te interesa impulsar..." required></textarea>
+    </div>
+   </div>
+
+   <div class="form-footer">
+    <span style="font-size:11px;color:var(--muted)">* Campos obligatorios</span>
+    <div style="display:flex;gap:10px">
+     <button type="button" class="btn" id="cancelBtn">Cancelar</button>
+     <button type="submit" class="btn primary" id="submitBtn">Enviar postulación ↗</button>
+    </div>
+   </div>
+   <div id="formStatus" class="form-msg"></div>
+  </form>
+ </div>
+</div>
+
+<script>
+// =========================================================================
+// 1. ANIMACIONES DE FONDO EN HERO (CANVAS DE ESTRELLAS, CONSTELACIONES Y PULSOS)
+// =========================================================================
+(function initHeroBackground() {
+ const canvas = document.getElementById("heroCanvas");
+ const hero = document.getElementById("inicio");
+ const parallaxStage = document.getElementById("orbitalParallax");
+ if (!canvas || !hero) return;
+
+ const ctx = canvas.getContext("2d");
+ let width = 0;
+ let height = 0;
+ let particles = [];
+ let dataPackets = [];
+ let mouse = { x: -1000, y: -1000 };
+
+ function resizeCanvas() {
+  const rect = hero.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  width = rect.width;
+  height = rect.height;
+  canvas.width = width * dpr;
+  canvas.height = height * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  createParticles();
+ }
+
+ function createParticles() {
+  const count = Math.min(Math.floor((width * height) / 14000), 85);
+  particles = [];
+  for (let i = 0; i < count; i++) {
+   particles.push({
+    x: Math.random() * width,
+    y: Math.random() * height,
+    vx: (Math.random() - 0.5) * 0.28,
+    vy: (Math.random() - 0.5) * 0.28,
+    radius: Math.random() * 1.8 + 0.6,
+    alpha: Math.random() * 0.6 + 0.25,
+    isGreen: Math.random() > 0.78
+   });
+  }
+
+  // Paquetes de telemetría viajando en arcos orbitales detrás del texto
+  dataPackets = [];
+  for (let i = 0; i < 6; i++) {
+   dataPackets.push({
+    progress: Math.random(),
+    speed: 0.0012 + Math.random() * 0.0015,
+    offsetY: (Math.random() - 0.5) * 140
+   });
+  }
+ }
+
+ function drawFrame() {
+  ctx.clearRect(0, 0, width, height);
+
+  // Dibujar arcos sutiles de enlace tierra-órbita detrás del texto
+  ctx.save();
+  ctx.strokeStyle = "rgba(88, 217, 232, 0.11)";
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4, 6]);
+  ctx.beginPath();
+  ctx.moveTo(width * 0.08, height * 0.85);
+  ctx.quadraticCurveTo(width * 0.42, height * 0.18, width * 0.78, height * 0.32);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(width * 0.16, height * 0.92);
+  ctx.quadraticCurveTo(width * 0.48, height * 0.34, width * 0.82, height * 0.42);
+  ctx.stroke();
+  ctx.restore();
+
+  // Dibujar pulsos luminosos viajando por el arco de telemetría
+  dataPackets.forEach(pkt => {
+   pkt.progress += pkt.speed;
+   if (pkt.progress > 1) pkt.progress = 0;
+   const t = pkt.progress;
+   const p0x = width * 0.08, p0y = height * 0.85;
+   const p1x = width * 0.42, p1y = height * 0.18 + pkt.offsetY * 0.3;
+   const p2x = width * 0.78, p2y = height * 0.32;
+
+   const x = (1 - t) * (1 - t) * p0x + 2 * (1 - t) * t * p1x + t * t * p2x;
+   const y = (1 - t) * (1 - t) * p0y + 2 * (1 - t) * t * p1y + t * t * p2y;
+
+   const grad = ctx.createRadialGradient(x, y, 0, x, y, 9);
+   grad.addColorStop(0, "rgba(131, 224, 177, 0.9)");
+   grad.addColorStop(1, "rgba(88, 217, 232, 0)");
+   ctx.fillStyle = grad;
+   ctx.beginPath();
+   ctx.arc(x, y, 9, 0, Math.PI * 2);
+   ctx.fill();
+  });
+
+  // Actualizar y dibujar estrellas / nodos de red ambiental
+  for (let i = 0; i < particles.length; i++) {
+   const p = particles[i];
+   p.x += p.vx;
+   p.y += p.vy;
+
+   if (p.x < 0) p.x = width;
+   if (p.x > width) p.x = 0;
+   if (p.y < 0) p.y = height;
+   if (p.y > height) p.y = 0;
+
+   ctx.beginPath();
+   ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+   ctx.fillStyle = p.isGreen
+    ? `rgba(131, 224, 177, ${p.alpha})`
+    : `rgba(88, 217, 232, ${p.alpha})`;
+   ctx.fill();
+
+   // Conexiones tipo constelación entre nodos cercanos
+   for (let j = i + 1; j < particles.length; j++) {
+    const p2 = particles[j];
+    const dx = p.x - p2.x;
+    const dy = p.y - p2.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 115) {
+     ctx.strokeStyle = `rgba(88, 217, 232, ${(1 - dist / 115) * 0.16})`;
+     ctx.lineWidth = 0.8;
+     ctx.beginPath();
+     ctx.moveTo(p.x, p.y);
+     ctx.lineTo(p2.x, p2.y);
+     ctx.stroke();
+    }
+   }
+
+   // Interacción sutil con el cursor
+   const mdx = p.x - mouse.x;
+   const mdy = p.y - mouse.y;
+   const mdist = Math.hypot(mdx, mdy);
+   if (mdist < 145) {
+    ctx.strokeStyle = `rgba(131, 224, 177, ${(1 - mdist / 145) * 0.35})`;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+    ctx.lineTo(mouse.x, mouse.y);
+    ctx.stroke();
+   }
+  }
+
+  requestAnimationFrame(drawFrame);
+ }
+
+ hero.addEventListener("mousemove", (e) => {
+  const rect = hero.getBoundingClientRect();
+  mouse.x = e.clientX - rect.left;
+  mouse.y = e.clientY - rect.top;
+
+  // Efecto paralaje suave sobre el conjunto satélite + Tierra
+  if (parallaxStage && window.innerWidth > 850) {
+   const normX = (mouse.x / width - 0.5) * -18;
+   const normY = (mouse.y / height - 0.5) * -14;
+   parallaxStage.style.transform = `translate3d(${normX}px, calc(-50% + ${normY}px), 0)`;
+  }
+ });
+
+ hero.addEventListener("mouseleave", () => {
+  mouse.x = -1000;
+  mouse.y = -1000;
+  if (parallaxStage && window.innerWidth > 850) {
+   parallaxStage.style.transform = "translate3d(0, -50%, 0)";
+  }
+ });
+
+ window.addEventListener("resize", resizeCanvas);
+ resizeCanvas();
+ drawFrame();
+})();
+
+// Animación sutil de las barras del gráfico conceptual en la sección Datos
+(function animateConceptChart() {
+ const bars = document.querySelectorAll("#conceptChart .bar");
+ if (!bars.length) return;
+ const baseHeights = [28, 42, 36, 58, 48, 75, 64, 88, 70, 96, 78, 90];
+ setInterval(() => {
+  bars.forEach((bar, idx) => {
+   const delta = Math.floor(Math.random() * 12) - 6;
+   const nextVal = Math.max(20, Math.min(98, baseHeights[idx] + delta));
+   bar.style.height = nextVal + "%";
+  });
+ }, 2600);
+})();
+
+// =========================================================================
+// 2. FORMULARIO MODAL "SUMATE AL EQUIPO" CONECTADO A GOOGLE SHEETS
+// =========================================================================
+const GOOGLE_SHEETS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbxcqqLd4qaF6A41gTkNzWN6IFxh6DtpObzFfG2D3gF557nefI5hENhyg6RWYIu6l1SfcQ/exec";
+
+const modal = document.getElementById("teamModal");
+const openBtns = document.querySelectorAll("[data-open-team]");
+const closeBtn = document.getElementById("closeModal");
+const cancelBtn = document.getElementById("cancelBtn");
+const form = document.getElementById("teamForm");
+const statusBox = document.getElementById("formStatus");
+const submitBtn = document.getElementById("submitBtn");
+
+function openModal() {
+ modal.classList.add("open");
+ modal.setAttribute("aria-hidden", "false");
+ document.getElementById("nombre").focus();
+}
+
+function closeModal() {
+ modal.classList.remove("open");
+ modal.setAttribute("aria-hidden", "true");
+}
+
+openBtns.forEach(btn => btn.addEventListener("click", openModal));
+closeBtn.addEventListener("click", closeModal);
+cancelBtn.addEventListener("click", closeModal);
+modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && modal.classList.contains("open")) closeModal(); });
+
+form.addEventListener("submit", async (e) => {
+ e.preventDefault();
+ statusBox.className = "form-msg";
+ statusBox.textContent = "";
+
+ const payload = {
+  fecha: new Date().toLocaleString("es-AR"),
+  nombre: form.nombre.value.trim(),
+  email: form.email.value.trim(),
+  telefono: form.telefono.value.trim(),
+  ubicacion: form.ubicacion.value.trim(),
+  area: form.area.value,
+  perfil: form.perfil.value.trim(),
+  mensaje: form.mensaje.value.trim()
+ };
+
+ if (!GOOGLE_SHEETS_WEBAPP_URL || GOOGLE_SHEETS_WEBAPP_URL.includes("PEGAR_AQUI")) {
+  const saved = JSON.parse(localStorage.getItem("bluehex_postulaciones") || "[]");
+  saved.push(payload);
+  localStorage.setItem("bluehex_postulaciones", JSON.stringify(saved));
+  statusBox.className = "form-msg info";
+  statusBox.textContent = "Postulación guardada localmente (falta pegar tu URL de Google Apps Script en GOOGLE_SHEETS_WEBAPP_URL para enviarla directo a Google Sheets).";
+  form.reset();
+  return;
+ }
+
+ submitBtn.disabled = true;
+ submitBtn.textContent = "Enviando...";
+
+ try {
+  await fetch(GOOGLE_SHEETS_WEBAPP_URL, {
+   method: "POST",
+   mode: "no-cors",
+   headers: { "Content-Type": "text/plain;charset=utf-8" },
+   body: JSON.stringify(payload)
+  });
+  statusBox.className = "form-msg ok";
+  statusBox.textContent = "¡Gracias por postularte! Tus datos fueron enviados a la planilla de Blue Hex.";
+  form.reset();
+  setTimeout(closeModal, 2200);
+ } catch (err) {
+  statusBox.className = "form-msg err";
+  statusBox.textContent = "No se pudo conectar con Google Sheets. Verificá tu conexión o la URL del script.";
+ } finally {
+  submitBtn.disabled = false;
+  submitBtn.textContent = "Enviar postulación ↗";
+ }
+});
+</script>
+</body>
+</html>
